@@ -56,6 +56,12 @@ public class Offer {
     @Column(nullable = false)
     private OfferStatus status = OfferStatus.ACTIVE;
 
+    @Column(nullable = false)
+    private String packaging = "BOTTLE";
+
+    public String getPackaging() { return packaging; }
+    void setPackaging(String packaging) { this.packaging = packaging; }
+
     protected Offer() {
     }
 

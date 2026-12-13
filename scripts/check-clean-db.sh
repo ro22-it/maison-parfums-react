@@ -64,7 +64,7 @@ result="$(docker exec "$test_db" psql -U maison_app -d maison_parfums -Atc \
           (SELECT COUNT(*) FROM offers),
           (SELECT COUNT(*) FROM batches)")"
 printf 'version|perfumes|profiles|offers|batches\n%s\n' "$result"
-[[ "$result" == '22|1696|1695|17|672' ]]
+[[ "$result" == '23|1696|1695|24|672' ]]
 
 api_port="$(docker port "$test_api" 8080/tcp | awk -F: '{print $NF}')"
 python3 "$(dirname "$0")/check-clean-api.py" "http://127.0.0.1:$api_port"

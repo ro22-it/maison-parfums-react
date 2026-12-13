@@ -7,6 +7,7 @@ public record OfferDto(
         Long id,
         String storeName,
         Integer volumeMl,
+        String packaging,
         BigDecimal price,
         String currency,
         String productUrl,
@@ -19,7 +20,7 @@ public record OfferDto(
     public static OfferDto of(Offer offer) {
         String productUrl = offer.getProductUrl();
         boolean demo = offer.getSource() == OfferSource.DEMO;
-        return new OfferDto(offer.getId(), offer.getStore().getName(), offer.getVolumeMl(),
+        return new OfferDto(offer.getId(), offer.getStore().getName(), offer.getVolumeMl(), offer.getPackaging(),
                 offer.getPrice(), offer.getCurrency(), productUrl, offer.getPriceCondition(), offer.getCheckedAt(),
                 offer.getSource(), offer.getStatus(), demo);
     }

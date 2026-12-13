@@ -1,3 +1,4 @@
+import { bestBottleIds, isBottle } from './offerDisplay'
 import type { Perfume, PriceOffer } from './types/perfume'
 import type { Review } from './api/reviewApi'
 import PerfumeImage from './PerfumeImage'
@@ -35,7 +36,10 @@ interface Props {
 
 export default function PerfumePage({ perfume, offers, related, reviews, reviewRating, reviewText, reviewError, reviewSubmitting, isFavorite, isCompared, onNote, onFavorite, onCompare, onReviewRating, onReviewText, onSubmitReview, onOrder }: Props) {
   const gender = perfume.gender === 'MALE' || perfume.gender === 'Мужской' ? 'Мужской' : perfume.gender === 'FEMALE' || perfume.gender === 'Женский' ? 'Женский' : 'Унисекс'
-  const volumes = [...new Set([...(perfume.vols ?? []), ...offers.filter((offer) => offer.status !== 'UNAVAILABLE' && !offer.demo).map((offer) => offer.volumeMl)])].sort((a, b) => a - b)
+  const best = bestBottleIds(offers)
+  const sortedOffers = [...offers].sort((a, b) => Number(isBottle(b)) - Number(isBottle(a)) ||
+    a.volumeMl - b.volumeMl || a.price - b.price)
+  const volumes = [...new Set([...(perfume.vols ?? []), ...offers.filter((offer) => isBottle(offer) && offer.status !== 'UNAVAILABLE' && !offer.demo).map((offer) => offer.volumeMl)])].sort((a, b) => a - b)
 
   return <>
     <section className="p-hero perfume-product-hero">
@@ -80,7 +84,29 @@ export default function PerfumePage({ perfume, offers, related, reviews, reviewR
       </div>
     </div></section>
 
-    <section className="p-section" id="product-offers"><div className="p-section__grid"><h2 className="p-section__title"><small>07</small>Где купить</h2><div className="perfume-product-extra">{offers.length ? <><div className="offers-list">{offers.map((offer) => offer.status === 'UNAVAILABLE' || offer.demo || offer.source === 'DEMO' ? <div className="offer-row" key={offer.id ?? `${offer.storeName}-${offer.volumeMl}`}><span>{offer.storeName} · {offer.volumeMl} мл<small>{offerCaption(offer)}</small></span><strong>{offer.status === 'UNAVAILABLE' ? '—' : `${offer.price.toLocaleString('ru-RU')} ${offer.currency === 'RUB' ? '₽' : offer.currency}`}</strong></div> : <a className="offer-row" key={offer.id ?? `${offer.storeName}-${offer.volumeMl}`} href={offer.productUrl} target="_blank" rel="noreferrer"><span>{offer.storeName} · {offer.volumeMl} мл<small>{offerCaption(offer)}</small></span><strong>{offer.price.toLocaleString('ru-RU')} {offer.currency === 'RUB' ? '₽' : offer.currency}</strong></a>)}</div><p className="muted perfume-page__price-note">Перед покупкой проверьте актуальную цену и наличие в магазине.</p></> : <p className="muted">Для этого аромата пока нет предложений магазинов.</p>}</div></div></section>
+    <section className="p-section" id="product-offers">
+      <div className="p-section__grid">
+        <h2 className="p-section__title"><small>07</small>Где купить</h2>
+        <div className="perfume-product-extra">{sortedOffers.length ? <>
+          <div className="offers-list">{sortedOffers.map(offer => {
+            const key = offer.id ?? `${offer.storeName}-${offer.volumeMl}-${offer.packaging}`
+            const unavailable = offer.status === 'UNAVAILABLE'
+            const label = offer.packaging === 'TESTER' ? ' · тестер' : offer.packaging === 'SAMPLE' ? ' · пробник' : ''
+            const content = <>
+              <span>{offer.storeName} · {offer.volumeMl} мл{label}
+                {offer.id && best.has(offer.id) && <small className="best-price">Лучшая цена за {offer.volumeMl} мл</small>}
+                <small>{offerCaption(offer)}</small>
+              </span>
+              <strong>{unavailable ? '—' : `${offer.price.toLocaleString('ru-RU')} ${offer.currency === 'RUB' ? '₽' : offer.currency}`}</strong>
+            </>
+            return unavailable || offer.demo || offer.source === 'DEMO'
+              ? <div className="offer-row" key={key}>{content}</div>
+              : <a className="offer-row" key={key} href={offer.productUrl} target="_blank" rel="noreferrer">{content}</a>
+          })}</div>
+          <p className="muted perfume-page__price-note">Перед покупкой проверьте актуальную цену и наличие в магазине.</p>
+        </> : <p className="muted">Для этого аромата пока нет предложений магазинов.</p>}</div>
+      </div>
+    </section>
     {!!related.length && <section className="p-section" id="product-similar"><div className="perfume-product-similar"><div className="kicker">Если понравился этот</div><h2 className="h2">Похожие <em>ароматы</em></h2><div className="rail">{related.map((item) => <a className="product-related-card" href={`#/perfume/${item.id}`} key={item.id}><span className="product-related-card__media"><PerfumeImage src={item.imageUrl} alt={`${item.name} — ${item.brand}`} lazy /></span><span className="product-related-card__brand">{item.brand}</span><strong>{item.name}</strong><span className="product-related-card__more">Подробнее ↗</span></a>)}</div></div></section>}
   </>
 }

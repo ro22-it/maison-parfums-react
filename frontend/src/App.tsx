@@ -309,7 +309,7 @@ function App() {
     </main>
 
     <footer className="footer"><div className="footer__big">Maison<br />Parfums</div><div className="footer__row"><span>© 2026 Maison Parfums — каталог ароматов</span><span>Учебный проект. Демонстрационные цены не подтверждены магазинами.</span><span>Фото флаконов: Fragrantica.com</span></div></footer>
-    {inventoryOpen && <InventoryPanel onClose={() => setInventoryOpen(false)} onStockUpdated={updateStockFromInventory} onOfferUpdated={async (id) => {
+    {inventoryOpen && <InventoryPanel onPricesUpdated={() => setOffers({})} onClose={() => setInventoryOpen(false)} onStockUpdated={updateStockFromInventory} onOfferUpdated={async (id) => {
       const latest = await getOffers(id)
       setOffers((current) => ({ ...current, [String(id)]: latest }))
     }} onShopPriceUpdated={(id, price) => {

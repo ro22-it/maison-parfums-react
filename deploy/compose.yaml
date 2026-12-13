@@ -24,6 +24,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      PRICE_FEED_AROMA_BUTIK_URL: ${PRICE_FEED_AROMA_BUTIK_URL:-}
+      PRICE_FEED_RANDEWOO_URL: ${PRICE_FEED_RANDEWOO_URL:-}
       JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Moscow
       DB_URL: jdbc:postgresql://postgres:5432/maison_parfums
       DB_USERNAME: maison_app

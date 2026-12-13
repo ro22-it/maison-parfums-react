@@ -10,7 +10,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration,classpath:db/test-migration
-    target: '2.4'
+    target: '2.5'
 
 app:
   jwt:

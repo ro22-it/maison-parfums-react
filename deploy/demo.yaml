@@ -25,6 +25,8 @@ services:
       DB_PASSWORD: local-demo-db
       JWT_SECRET: ${DEMO_JWT:?Запустите scripts/start-demo.sh}
       FRONTEND_ORIGIN: http://127.0.0.1:5174
+      PRICE_FEED_AROMA_BUTIK_URL: ${PRICE_FEED_AROMA_BUTIK_URL:-}
+      PRICE_FEED_RANDEWOO_URL: ${PRICE_FEED_RANDEWOO_URL:-}
       JAVA_TOOL_OPTIONS: -Xmx384m -Duser.timezone=Europe/Moscow
 
   proxy:

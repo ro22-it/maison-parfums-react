@@ -36,6 +36,7 @@ public class PriceFeedSyncService {
 
     private final OfferRepository offerRepository;
     private final PriceFeedParser parser;
+    private final StoreCatalogImport catalogImport;
     private final TransactionTemplate transactions;
     private final PriceSyncRunRepository runRepository;
     private final List<FeedConfig> feeds;
@@ -43,16 +44,19 @@ public class PriceFeedSyncService {
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
     public PriceFeedSyncService(OfferRepository offerRepository, PriceFeedParser parser,
-                                TransactionTemplate transactions, PriceSyncRunRepository runRepository,
+                                TransactionTemplate transactions, PriceSyncRunRepository runRepository, StoreCatalogImport catalogImport,
                                 @Value("${PRICE_FEED_LETU_URL:}") String letuUrl,
                                 @Value("${PRICE_FEED_GOLDAPPLE_URL:}") String goldAppleUrl,
-                                @Value("${PRICE_FEED_RIVEGAUCHE_URL:}") String riveGaucheUrl) {
+                                @Value("${PRICE_FEED_RIVEGAUCHE_URL:}") String riveGaucheUrl,
+                                @Value("${PRICE_FEED_AROMA_BUTIK_URL:}") String aromaUrl,
+                                @Value("${PRICE_FEED_RANDEWOO_URL:}") String randewooUrl) {
+        this.catalogImport = catalogImport;
         this.offerRepository = offerRepository;
         this.parser = parser;
         this.transactions = transactions;
         this.runRepository = runRepository;
         this.feeds = List.of(new FeedConfig(1L, letuUrl), new FeedConfig(2L, goldAppleUrl),
-                new FeedConfig(3L, riveGaucheUrl));
+                new FeedConfig(3L, riveGaucheUrl), new FeedConfig(4L, aromaUrl), new FeedConfig(5L, randewooUrl));
     }
 
     @Scheduled(cron = "${PRICE_FEED_CRON:0 0 4 * * *}", zone = "Europe/Moscow")
@@ -65,7 +69,7 @@ public class PriceFeedSyncService {
         return syncAll("MANUAL");
     }
 
-    private SyncResult syncAll(String triggerType) {
+    private synchronized SyncResult syncAll(String triggerType) {
         Instant startedAt = Instant.now();
         List<StoreResult> results = new ArrayList<>();
         for (FeedConfig feed : feeds) {
@@ -100,9 +104,12 @@ public class PriceFeedSyncService {
                     return new StoreResult(feed.storeId(), 0, 0, "Фид больше 10 МБ");
                 }
                 List<PriceFeedParser.FeedProduct> products = parser.parse(new ByteArrayInputStream(xml));
+                if (products.isEmpty()) return new StoreResult(feed.storeId(), 0, 0, "Нет предложений в формате YML");
                 Integer updated = transactions.execute(status -> apply(feed.storeId(), products));
                 return new StoreResult(feed.storeId(), products.size(), updated == null ? 0 : updated, null);
             }
+        } catch (org.springframework.dao.DataAccessException exception) {
+            return new StoreResult(feed.storeId(), 0, 0, "Не удалось сохранить предложения");
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             return new StoreResult(feed.storeId(), 0, 0, "Загрузка фида прервана");
@@ -112,6 +119,7 @@ public class PriceFeedSyncService {
     }
 
     int apply(Long storeId, List<PriceFeedParser.FeedProduct> products) {
+        if (storeId == 4L || storeId == 5L) return catalogImport.apply(storeId, products);
         Map<String, Offer> offersByUrl = new HashMap<>();
         Set<String> ambiguous = new HashSet<>();
         for (Offer offer : offerRepository.findByStoreId(storeId)) {

@@ -16,7 +16,7 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
     @Query("SELECT o FROM Offer o JOIN FETCH o.store WHERE o.perfumeId IN :ids ORDER BY o.checkedAt DESC, o.id DESC")
     List<Offer> findByPerfumeIds(@Param("ids") List<Long> ids);
 
-    @Query("SELECT o FROM Offer o WHERE o.perfumeId = :perfumeId AND o.store.id = :storeId AND o.volumeMl = :volumeMl")
+    @Query("SELECT o FROM Offer o WHERE o.perfumeId = :perfumeId AND o.store.id = :storeId AND o.volumeMl = :volumeMl AND o.packaging = 'BOTTLE'")
     Optional<Offer> findCurrent(@Param("perfumeId") Long perfumeId, @Param("storeId") Long storeId,
                                 @Param("volumeMl") int volumeMl);
 
@@ -24,6 +24,6 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
     List<Offer> findByStoreId(@Param("storeId") Long storeId);
 
     /** Актуальная цена аромата: цены предложений от новых к старым; берётся первая. */
-    @Query("SELECT o.price FROM Offer o WHERE o.perfumeId = :perfumeId AND o.status = 'ACTIVE' ORDER BY o.checkedAt DESC")
+    @Query("SELECT o.price FROM Offer o WHERE o.perfumeId = :perfumeId AND o.status = 'ACTIVE' AND o.packaging = 'BOTTLE' ORDER BY o.checkedAt DESC")
     List<BigDecimal> findLatestPrice(@Param("perfumeId") Long perfumeId);
 }

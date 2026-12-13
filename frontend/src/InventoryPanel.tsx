@@ -5,7 +5,7 @@ import { createOffer, getPriceSyncRuns, syncPrices, type PriceSyncRun } from './
 import { updateShopPrice } from './api/perfumeApi'
 import { getOrders, orderStatusLabel, updateOrderStatus, type Order } from './api/orderApi'
 
-export default function InventoryPanel({ onClose, onShopPriceUpdated, onStockUpdated, onOfferUpdated }: { onClose: () => void; onShopPriceUpdated: (perfumeId: number, price: number) => void; onStockUpdated: (items: InventoryItem[]) => void; onOfferUpdated: (perfumeId: number) => Promise<void> }) {
+export default function InventoryPanel({ onClose, onShopPriceUpdated, onStockUpdated, onPricesUpdated, onOfferUpdated }: { onClose: () => void; onShopPriceUpdated: (perfumeId: number, price: number) => void; onStockUpdated: (items: InventoryItem[]) => void; onPricesUpdated: () => void; onOfferUpdated: (perfumeId: number) => Promise<void> }) {
   const [inventory, setInventory] = useState<InventoryItem[]>([])
   const [batches, setBatches] = useState<InventoryBatch[]>([])
   const [hot, setHot] = useState<HotRecommendation[]>([])
@@ -86,8 +86,9 @@ export default function InventoryPanel({ onClose, onShopPriceUpdated, onStockUpd
         setSyncMessage('Товарные фиды пока не настроены на сервере.')
       } else {
         const updated = result.stores.reduce((sum, store) => sum + store.updated, 0)
+        if (updated) onPricesUpdated()
         const failed = result.stores.filter((store) => store.error)
-        setSyncMessage(`Обновлено предложений: ${updated}. ${failed.length ? `Ошибок источников: ${failed.length}.` : 'Все источники обработаны.'}`)
+        setSyncMessage(`Обновлено предложений: ${updated}. ${failed.length ? `Ошибок источников: ${failed.length}.` : 'Проверка завершена.'}`)
       }
       setSyncRuns(await getPriceSyncRuns())
     } catch (reason) { setSyncMessage(reason instanceof Error ? reason.message : 'Не удалось обновить цены') }
@@ -148,7 +149,7 @@ export default function InventoryPanel({ onClose, onShopPriceUpdated, onStockUpd
         </form>{shopPriceMessage && <p role="status">{shopPriceMessage}</p>}
         <h3>Цена другого магазина для сравнения</h3><form className="delivery-form" onSubmit={submitOffer}>
           <label>Аромат<select required value={offerPerfumeId} onChange={(event) => setOfferPerfumeId(Number(event.target.value))}><option value={0} disabled>Выберите аромат</option>{inventory.map((item) => <option key={item.perfumeId} value={item.perfumeId}>{item.brand} · {item.perfumeName}</option>)}</select></label>
-          <label>Магазин<select value={storeId} onChange={(event) => setStoreId(Number(event.target.value))}><option value={1}>Летуаль</option><option value={2}>Золотое яблоко</option><option value={3}>Рив Гош</option></select></label>
+          <label>Магазин<select value={storeId} onChange={(event) => setStoreId(Number(event.target.value))}><option value={1}>Летуаль</option><option value={2}>Золотое яблоко</option><option value={3}>Рив Гош</option><option value={4}>Aroma-Butik</option><option value={5}>Randewoo</option></select></label>
           <label>Объём, мл<input required type="number" min="1" value={volumeMl} onChange={(event) => setVolumeMl(Number(event.target.value))} /></label>
           <label>Цена, ₽<input required type="number" min="0.01" step="0.01" value={price} onChange={(event) => setPrice(Number(event.target.value))} /></label>
           <label>Ссылка на товар<input required type="url" maxLength={500} value={productUrl} onChange={(event) => setProductUrl(event.target.value)} placeholder="https://…" /></label>
@@ -156,7 +157,7 @@ export default function InventoryPanel({ onClose, onShopPriceUpdated, onStockUpd
           <button className="btn" type="submit">Добавить предложение</button>
         </form>{offerMessage && <p role="status">{offerMessage}</p>}
         <h3>Обновление цен из товарных фидов</h3>
-        <p>Если для магазина настроен фид, цены обновляются автоматически раз в сутки. Здесь можно запустить проверку вручную.</p>
+        <p>Подключённые магазины проверяются ежедневно в 04:00 по Москве. Здесь можно запустить проверку вручную.</p>
         <button className="btn" type="button" onClick={runPriceSync} disabled={syncing}>{syncing ? 'Проверяем…' : 'Проверить цены'}</button>
         {syncMessage && <p role="status">{syncMessage}</p>}
         <h3>История проверок цен</h3>

@@ -1,6 +1,7 @@
 export type Gender = 'MALE' | 'FEMALE' | 'UNISEX' | 'Мужской' | 'Женский' | 'Унисекс'
 
 export interface PriceOffer {
+  packaging?: 'BOTTLE' | 'TESTER' | 'SAMPLE'
   id?: number
   storeName: string
   volumeMl: number

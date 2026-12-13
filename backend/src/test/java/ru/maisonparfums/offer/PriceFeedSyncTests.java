@@ -52,4 +52,38 @@ class PriceFeedSyncTests {
         assertEquals(OfferStatus.UNAVAILABLE, current.getStatus());
         assertTrue(offerRepository.findLatestPrice(8L).isEmpty());
     }
+
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    @Transactional
+    void matchesOnlyVerifiedVariantsAndKeepsPackagingSeparate() throws Exception {
+        jdbc.update("INSERT INTO perfume_profiles VALUES (3, ?)", "{\"conc\":\"EDT\",\"vols\":[60,100]}");
+        for (long storeId : new long[]{4L, 5L}) {
+            String host = storeId == 4 ? "www.aroma-butik.ru" : "randewoo.ru";
+            String row = """
+                    <offer available="true"><vendor>Dior</vendor><model>Sauvage</model>
+                    <url>https://%s/product/sauvage</url><price>5300</price><currencyId>RUB</currencyId>
+                    <param name="Концентрация">EDT</param><param name="Объём" unit="мл">100</param>
+                    <param name="Упаковка">Флакон</param></offer>
+                    """.formatted(host);
+            assertEquals(0, applyXml(storeId, row.replace("EDT", "EDP") + row.replace(">100<", ">50<")
+                    + row.replace(host, "example.org") + row.replace("Sauvage", "Sauvage Elixir")));
+            assertEquals(0, applyXml(storeId, row + row.replace("5300", "5301")));
+            assertEquals(4, applyXml(storeId, row + row.replace(">100<", ">60<")
+                    + row.replace("Флакон", "Тестер") + row.replace("Флакон", "Пробник").replace(">100<", ">2<")));
+            assertEquals(1, applyXml(storeId, row.replace("5300", "5400")));
+            assertEquals(4, offerRepository.findByStoreId(storeId).size());
+            Offer offer = offerRepository.findCurrent(3L, storeId, 100).orElseThrow();
+            assertEquals(5400, offer.getPrice().intValue());
+            assertEquals(1, applyXml(storeId, row.replace("true", "false")));
+            assertEquals(OfferStatus.UNAVAILABLE, offer.getStatus());
+            assertEquals(OfferStatus.ACTIVE, offerRepository.findCurrent(3L, storeId, 60).orElseThrow().getStatus());
+        }
+    }
+
+    private int applyXml(long store, String rows) throws Exception {
+        return syncService.apply(store, parser.parse(new ByteArrayInputStream(
+                ("<offers>" + rows + "</offers>").getBytes(StandardCharsets.UTF_8))));
+    }
 }
