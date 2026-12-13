@@ -1,17 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import vm from 'node:vm'
-import { FILTER_GROUPS, matchesLegacy } from '../frontend/src/legacyFilters.ts'
+import { matchesLegacy } from '../frontend/src/legacyFilters.ts'
 
 const root = decodeURIComponent(new URL('..', import.meta.url).pathname)
-const sourceContext = vm.createContext({})
-for (const file of ['data.js', ...Array.from({ length: 9 }, (_, index) => `data${index + 2}.js`)]) {
-  vm.runInContext(await readFile(join(root, 'js', file), 'utf8'), sourceContext)
-}
-const oldPerfumes = vm.runInContext('PERFUMES', sourceContext)
-const oldApp = await readFile(join(root, 'js/app.js'), 'utf8')
-vm.runInContext(oldApp.slice(oldApp.indexOf('const inRange ='), oldApp.indexOf('function updateLiveCount()')), sourceContext)
-const oldMatches = vm.runInContext('matches', sourceContext)
+// Миграция V5 сохраняет профили в порядке исходного каталога.
+const sql = await readFile(join(root, 'backend/src/main/resources/db/migration/V5__perfume_profiles.sql'), 'utf8')
+const oldPerfumes = Array.from(sql.matchAll(/^  \('([^']+)', '(.*)'::jsonb\)/gm),
+  ([, id, profile]) => ({ id, ...JSON.parse(profile.replaceAll("''", "'")) }))
+if (oldPerfumes.length !== 672) throw new Error('В контрольной выборке должно быть 672 аромата')
+const cases = JSON.parse(await readFile(join(root, 'scripts/filter-cases.json'), 'utf8'))
+const selections = cases.map(test => test.selection)
+const expectedIds = indices => indices.map(index => oldPerfumes[index].id)
 
 const modern = oldPerfumes.map((perfume) => ({
   ...perfume,
@@ -19,19 +18,9 @@ const modern = oldPerfumes.map((perfume) => ({
   vols: perfume.vols,
 }))
 
-const selections = FILTER_GROUPS.flatMap((group) => group.options.map(([value]) => ({ [group.key]: [value] })))
-selections.push(
-  { family: [oldPerfumes[0].family] },
-  { brands: [oldPerfumes[0].brand] },
-  { notes: ['Ваниль'] },
-  { exclude: ['Ваниль'] },
-  { seasons: ['w', 'a'], times: ['n'], notes: ['Ваниль'], exclude: ['Роза'] },
-)
-const empty = () => ({ q: '', gender: 'all', times: [], seasons: [], occ: [], family: [], lon: [], sil: [], vol: [], conc: [], brands: [], notes: [], exclude: [] })
 const differences = []
-for (const selection of selections) {
-  const oldState = { ...empty(), ...selection }
-  const expected = oldPerfumes.filter((perfume) => oldMatches(perfume, oldState)).map((perfume) => perfume.id)
+for (const { selection, expected: indices } of cases) {
+  const expected = expectedIds(indices)
   const actual = modern.filter((perfume) => matchesLegacy(perfume, selection)).map((perfume) => perfume.id)
   if (expected.join('|') !== actual.join('|')) differences.push({ selection, expected: expected.length, actual: actual.length })
 }
@@ -78,9 +67,8 @@ if (process.argv.includes('--live')) {
       conc: profile.conc,
     }
   })
-  const liveDifferences = selections.flatMap((selection) => {
-    const oldState = { ...empty(), ...selection }
-    const expected = oldPerfumes.filter((perfume) => oldMatches(perfume, oldState)).map((perfume) => perfume.id).sort()
+  const liveDifferences = cases.flatMap(({ selection, expected: indices }) => {
+    const expected = expectedIds(indices).sort()
     const actual = live.filter((perfume) => matchesLegacy(perfume, selection)).map((perfume) => perfume.id).sort()
     return expected.join('|') === actual.join('|') ? [] : [{ selection, expected: expected.length, actual: actual.length }]
   })
