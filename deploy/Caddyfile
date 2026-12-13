@@ -1,0 +1,19 @@
+{$DOMAIN} {
+    @blocked not remote_ip {$ALLOWED_IPS}
+    route {
+        respond @blocked 403
+        encode zstd gzip
+        header {
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy no-referrer
+        }
+        handle /api/* {
+            reverse_proxy backend:8080
+        }
+        handle {
+            root * /srv
+            file_server
+        }
+    }
+}

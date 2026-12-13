@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: maison-parfums-postgres
+    environment:
+      POSTGRES_DB: maison_parfums
+      POSTGRES_USER: maison_app
+      POSTGRES_PASSWORD: change-me
+    ports:
+      - "5432:5432"
+    volumes:
+      - maison-parfums-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maison_app -d maison_parfums"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: maison-parfums-backend:local
+    build: .
+    container_name: maison-parfums-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Moscow
+      DB_URL: jdbc:postgresql://postgres:5432/maison_parfums
+      DB_USERNAME: maison_app
+      DB_PASSWORD: change-me
+      JWT_SECRET: local-development-secret-change-before-deploy
+      FRONTEND_ORIGIN: http://localhost:5173,http://127.0.0.1:5173
+      PRICE_FEED_LETU_URL: ${PRICE_FEED_LETU_URL:-}
+      PRICE_FEED_GOLDAPPLE_URL: ${PRICE_FEED_GOLDAPPLE_URL:-}
+      PRICE_FEED_RIVEGAUCHE_URL: ${PRICE_FEED_RIVEGAUCHE_URL:-}
+      PRICE_FEED_CRON: ${PRICE_FEED_CRON:-0 0 4 * * *}
+    ports:
+      - "8080:8080"
+
+volumes:
+  maison-parfums-pgdata:

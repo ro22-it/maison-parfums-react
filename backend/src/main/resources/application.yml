@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: maison-parfums-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/maison_parfums}
+    username: ${DB_USERNAME:maison_app}
+    password: ${DB_PASSWORD:change-me}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-to-a-long-random-secret}
+    expiration-hours: 24
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui/index.html

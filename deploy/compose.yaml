@@ -1,0 +1,66 @@
+name: maison-private
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maison_parfums
+      POSTGRES_USER: maison_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maison_app -d maison_parfums"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [database]
+
+  backend:
+    build: ../backend
+    image: maison-parfums-backend:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Europe/Moscow
+      DB_URL: jdbc:postgresql://postgres:5432/maison_parfums
+      DB_USERNAME: maison_app
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      FRONTEND_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,filesystem:/server-migrations
+      SPRING_FLYWAY_PLACEHOLDERS_MANAGERHASH: ${MANAGER_HASH:?Set MANAGER_HASH}
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      PRICE_FEED_LETU_URL: ${PRICE_FEED_LETU_URL:-}
+      PRICE_FEED_GOLDAPPLE_URL: ${PRICE_FEED_GOLDAPPLE_URL:-}
+      PRICE_FEED_RIVEGAUCHE_URL: ${PRICE_FEED_RIVEGAUCHE_URL:-}
+    volumes:
+      - ./migrations:/server-migrations:ro
+    networks: [database, web]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+      ALLOWED_IPS: ${ALLOWED_IPS:?Set ALLOWED_IPS}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist:/srv:ro
+      - certificates:/data
+    networks: [web]
+
+volumes:
+  pgdata:
+  certificates:
+networks:
+  database:
+    internal: true
+  web:

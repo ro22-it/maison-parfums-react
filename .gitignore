@@ -1,0 +1,6 @@
+.DS_Store
+.claude/
+
+deploy/.env
+deploy/backups/
+frontend/dist-demo/

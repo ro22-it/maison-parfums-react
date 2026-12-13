@@ -1,0 +1,40 @@
+name: maison-college-demo
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: maison_parfums
+      POSTGRES_USER: maison_app
+      POSTGRES_PASSWORD: local-demo-db
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maison_app -d maison_parfums"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+  backend:
+    image: maison-parfums-backend:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/maison_parfums
+      DB_USERNAME: maison_app
+      DB_PASSWORD: local-demo-db
+      JWT_SECRET: ${DEMO_JWT:?Запустите scripts/start-demo.sh}
+      FRONTEND_ORIGIN: http://127.0.0.1:5174
+      JAVA_TOOL_OPTIONS: -Xmx384m -Duser.timezone=Europe/Moscow
+
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [backend]
+    ports:
+      - "127.0.0.1:5174:80"
+    volumes:
+      - ./Caddyfile.demo:/etc/caddy/Caddyfile:ro
+      - ../frontend/dist-demo:/srv:ro
+
+volumes:
+  demo-data:

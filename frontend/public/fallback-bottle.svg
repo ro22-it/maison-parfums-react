@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 500" role="img" aria-label="Силуэт флакона">
+  <defs>
+    <linearGradient id="b" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e8d8c1"/><stop offset="1" stop-color="#b89b78"/></linearGradient>
+    <linearGradient id="g" x1="0" x2="1"><stop stop-color="#ffffff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+  </defs>
+  <rect width="375" height="500" fill="#eee9e1"/>
+  <ellipse cx="188" cy="433" rx="115" ry="17" fill="#a99c8b" opacity=".28"/>
+  <rect x="147" y="64" width="82" height="48" rx="4" fill="#3e342c"/>
+  <rect x="158" y="109" width="60" height="37" fill="#ab9276"/>
+  <rect x="80" y="140" width="215" height="286" rx="23" fill="url(#b)" stroke="#9f866a" stroke-width="3"/>
+  <rect x="91" y="150" width="193" height="266" rx="17" fill="url(#g)"/>
+  <rect x="108" y="223" width="159" height="134" fill="#f6f2ec" stroke="#b8aa98"/>
+  <text x="188" y="274" text-anchor="middle" font-family="Georgia,serif" font-size="20" fill="#594939">MAISON</text>
+  <text x="188" y="300" text-anchor="middle" font-family="Georgia,serif" font-size="17" fill="#594939">PARFUMS</text>
+  <path d="M115 325h145" stroke="#c5b8a6"/>
+</svg>
