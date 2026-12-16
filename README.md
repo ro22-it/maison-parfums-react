@@ -2,6 +2,33 @@
 
 Интернет-магазин парфюмерии, разработанный в рамках производственной практики.
 
+![Главная страница Maison Parfums](docs/screenshots/home.jpg)
+
+<details>
+<summary>Интерфейс</summary>
+
+### Подбор и каталог
+
+![Фильтры и каталог ароматов по популярности](docs/screenshots/catalog.jpg)
+
+### Карточка аромата
+
+![Страница Lalique Encre Noire](docs/screenshots/product.jpg)
+
+### Сравнение цен
+
+![Предложения магазинов для флаконов 50 и 100 мл](docs/screenshots/prices.jpg)
+
+### Управление складом
+
+![Остатки, партии и сроки годности](docs/screenshots/stock.jpg)
+
+### Мобильная версия
+
+<img src="docs/screenshots/mobile.jpg" width="320" alt="Каталог на экране телефона">
+
+</details>
+
 ## Стек
 
 - Frontend — React, TypeScript, Vite
