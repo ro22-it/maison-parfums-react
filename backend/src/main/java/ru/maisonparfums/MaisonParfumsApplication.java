@@ -11,4 +11,5 @@ public class MaisonParfumsApplication {
     public static void main(String[] args) {
         SpringApplication.run(MaisonParfumsApplication.class, args);
     }
+
 }

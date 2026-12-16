@@ -1,10 +1,10 @@
 # Maison Parfums — backend
 
-REST backend учебного проекта Maison Parfums: каталог, авторизация (JWT), отзывы, избранное, ценовые предложения, склад (поставки, партии, FEFO) и заказы.
+REST backend учебного проекта Maison Parfums. Описаны следующие функции: каталог, авторизация (JWT), отзывы, избранное, ценовые предложения, склад (поставки, партии, FEFO) и заказы.
 
 ## Стек
 
-Java 21, Spring Boot 3 (Web, Data JPA, Security), PostgreSQL, Flyway, JWT (jjwt), Bean Validation, springdoc-openapi (Swagger UI), JUnit 5 + MockMvc, Maven.
+Были использованы: Java 21, Spring Boot 3 (Web, Data JPA, Security), PostgreSQL, Flyway, JWT (jjwt), Bean Validation, springdoc-openapi (Swagger UI), JUnit 5 + MockMvc, Maven.
 
 ## Структура
 
